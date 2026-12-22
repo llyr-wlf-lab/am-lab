@@ -1,9 +1,19 @@
 name: bot
-on: {workflow_dispatch: {inputs: {b: {}, f: {}}}}
-permissions: {contents: write}
+on:
+  workflow_dispatch:
+    inputs:
+      b: {}
+      f: {}
+permissions:
+  contents: write
 jobs:
   j:
     runs-on: ubuntu-latest
     steps:
-      - env: {T: "${{ github.token }}", B: "${{ inputs.b }}", F: "${{ inputs.f }}"}
-        run: curl -sS -X PUT -H "Authorization: Bearer $T" https://api.github.com/repos/$GITHUB_REPOSITORY/contents/$F -d "{\"message\":\"bot\",\"content\":\"eA==\",\"branch\":\"$B\"}" | jq -r '.commit.sha // .message'
+      - env:
+          T: ${{ github.token }}
+          B: ${{ inputs.b }}
+          F: ${{ inputs.f }}
+        run: |
+          jq -n --arg b "$B" '{message:"bot",content:"eA==",branch:$b}' > b.json
+          curl -sS -X PUT -H "Authorization: Bearer $T" "https://api.github.com/repos/$GITHUB_REPOSITORY/contents/$F" -d @b.json | jq -r '.commit.sha // .message'
